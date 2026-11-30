@@ -23,6 +23,8 @@ const response=await fetch(endpoint,{method:"POST",headers:{Authorization:"Basic
 if(!response.ok){const detail=await response.text();throw Object.assign(new Error("SMS delivery failed. Check Twilio settings and verified destination."),{status:502,detail});}
 }
 async function issueOtp(kind,destination,purpose,extra){
+const recent=await pool.query("SELECT 1 FROM auth_otps WHERE destination=$1 AND purpose=$2 AND created_at>NOW()-INTERVAL '45 seconds' LIMIT 1",[destination,purpose]);
+if(recent.rowCount)throw Object.assign(new Error("Please wait 45 seconds before requesting another code."),{status:429});
 const code=makeOtp();
 await pool.query("DELETE FROM auth_otps WHERE destination=$1 AND purpose=$2",[destination,purpose]);
 await pool.query("INSERT INTO auth_otps(destination,contact_type,purpose,otp_hash,expires_at,attempts,payload) VALUES($1,$2,$3,$4,NOW()+INTERVAL '10 minutes',0,$5)",[destination,kind,purpose,hashOtp(code),extra||{}]);
