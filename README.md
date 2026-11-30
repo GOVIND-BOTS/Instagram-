@@ -10,7 +10,7 @@ Features
 - Likes and comments
 - People search and follow/unfollow
 - User profiles and post grids
-- Responsive mobile layout and installable PWA shell
+- Responsive mobile layout
 - PostgreSQL database and Cloudinary media storage
 - Render deployment blueprint and health endpoint
 
@@ -24,11 +24,12 @@ Local setup
 
 Render deployment
 
-1. Push this repository to GitHub.
-2. In Render, choose New, then Blueprint, and connect this repository.
-3. Create a PostgreSQL database and set its internal connection string as DATABASE_URL.
-4. Add CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET to the web service environment.
-5. Deploy. Render checks the /health endpoint.
+1. Open the Render Blueprint creation page and connect this GitHub repository.
+2. Render reads render.yaml and creates the Govindreels web service and PostgreSQL database.
+3. Enter CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET when Render prompts for them.
+4. Deploy and open the generated onrender.com address.
+
+The Blueprint uses Render's free web and PostgreSQL plans for an initial demo. Free web services sleep after inactivity, and free Render PostgreSQL databases expire after 30 days. Upgrade the database before using Govindreels for long-term data.
 
 Keep .env and all service credentials private. This project is independent and is not affiliated with Instagram or Meta.
 
