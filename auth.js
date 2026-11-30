@@ -74,7 +74,7 @@ if(!r.rowCount)return res.json({ok:true,message:"If the account exists, a reset 
 const u=r.rows[0],kind=u.email?"email":"phone",destination=u.email||u.phone;
 if(!destination)return res.status(400).json({error:"This account has no verified recovery contact. Contact support."});
 await issueOtp(kind,destination,"reset",{user_id:u.id});
-res.json({ok:true,contact_type:kind,destination:destination,message:"Reset code sent."});
+const masked=kind==="email"?destination.replace(/^(.).+(@.+)$/,"$1•••$2"):destination.replace(/\d(?=\d{4})/g,"•");\nres.json({ok:true,contact_type:kind,masked_destination:masked,message:"If the account exists, a reset code has been sent to its registered contact."});
 }catch(e){next(e);}});
 router.post("/reset",async(req,res,next)=>{try{
 const destination=String(req.body.destination||"").trim().toLowerCase(),code=String(req.body.otp||"").trim(),password=String(req.body.password||"");
