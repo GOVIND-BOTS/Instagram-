@@ -76,13 +76,17 @@ if(!r.rowCount)return res.json({ok:true,message:"If the account exists, a reset 
 const u=r.rows[0],kind=u.email?"email":"phone",destination=u.email||u.phone;
 if(!destination)return res.status(400).json({error:"This account has no verified recovery contact. Contact support."});
 await issueOtp(kind,destination,"reset",{user_id:u.id});
-const masked=kind==="email"?destination.replace(/^(.).+(@.+)$/,"$1•••$2"):destination.replace(/\d(?=\d{4})/g,"•");\nres.json({ok:true,contact_type:kind,masked_destination:masked,message:"If the account exists, a reset code has been sent to its registered contact."});
+const masked=kind==="email"?destination.replace(/^(.).+(@.+)$/,"$1•••$2"):destination.replace(/\d(?=\d{4})/g,"•");
+res.json({ok:true,contact_type:kind,masked_destination:masked,message:"If the account exists, a reset code has been sent to its registered contact."});
 }catch(e){next(e);}});
 router.post("/reset",async(req,res,next)=>{try{
-const destination=String(req.body.destination||"").trim().toLowerCase(),code=String(req.body.otp||"").trim(),password=String(req.body.password||"");
+const identity=String(req.body.identity||"").trim().toLowerCase(),code=String(req.body.otp||"").trim(),password=String(req.body.password||"");
 if(password.length<8)return res.status(400).json({error:"New password must be at least 8 characters."});
+const account=await pool.query("SELECT id,email,phone FROM users WHERE username=$1 OR lower(email)=lower($1) OR phone=$1 LIMIT 1",[identity]);
+if(!account.rowCount)return res.status(400).json({error:"Invalid or expired reset code."});
+const destination=account.rows[0].email||account.rows[0].phone;
 const row=await consumeOtp(destination,"reset",code),p=row.payload||{};
-if(!p.user_id)return res.status(400).json({error:"Reset session expired. Start again."});
+if(!p.user_id||Number(p.user_id)!==Number(account.rows[0].id))return res.status(400).json({error:"Reset session expired. Start again."});
 const hash=await bcrypt.hash(password,12);
 await pool.query("UPDATE users SET password_hash=$1 WHERE id=$2",[hash,p.user_id]);
 res.json({ok:true,message:"Password updated. Log in with your new password."});
